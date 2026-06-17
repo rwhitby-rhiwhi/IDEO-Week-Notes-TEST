@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Update Builder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: #f5f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 28px 40px 24px;
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    header span {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .week-label {
+      margin-left: auto;
+      font-size: 13px;
+      color: #888;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .week-label input {
+      background: #2a2a2a;
+      border: 1px solid #444;
+      color: #fff;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 13px;
+      width: 120px;
+    }
+
+    /* Tab nav */
+    .tab-nav {
+      display: flex;
+      gap: 0;
+      background: #e8e6e0;
+      border-bottom: 2px solid #d0cdc5;
+      padding: 0 40px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 14px 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #666;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn:hover { color: #1a1a1a; }
+
+    .tab-btn.active {
+      color: #1a1a1a;
+      border-bottom-color: #1a1a1a;
+      font-weight: 600;
+    }
+
+    .tab-btn .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-left: 6px;
+      vertical-align: middle;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .tab-btn.has-data .dot { opacity: 1; }
+
+    /* Main layout */
+    main {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 24px 80px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .panel-header {
+      margin-bottom: 28px;
+    }
+
+    .panel-header h2 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+    }
+
+    .panel-header p {
+      font-size: 13px;
+      color: #666;
+    }
+
+    .field-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #555;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      border: 1.5px solid #d0cdc5;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: #1a1a1a;
+      transition: border-color 0.15s;
+      resize: vertical;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: #1a1a1a;
+    }
+
+    textarea { min-height: 110px; line-height: 1.6; }
+
+    .hint {
+      font-size: 11px;
+      color: #999;
+      margin-top: 5px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .btn {
+      padding: 10px 22px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary {
+      background: #1a1a1a;
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #333; }
+
+    .btn-secondary {
+      background: transparent;
+      color: #666;
+      border: 1.5px solid #d0cdc5;
+    }
+
+    .btn-secondary:hover { border-color: #999; color: #333; }
+
+    .saved-badge {
+      font-size: 13px;
+      color: #22c55e;
+      font-weight: 600;
+      align-self: center;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .saved-badge.show { opacity: 1; }
+
+    /* Summary section */
+    .summary-section {
+      background: #fff;
+      border: 1.5px solid #d0cdc5;
+      border-radius: 10px;
+      padding: 32px;
+      margin-top: 8px;
+    }
+
+    .summary-section h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .summary-section p {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    .collect-btn-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn-collect {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 11px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-collect:hover { background: #333; }
+
+    .btn-copy {
+      background: transparent;
+      color: #1a1a1a;
+      border: 1.5px solid #d0cdc5;
+      padding: 11px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-copy:hover { border-color: #999; }
+
+    .btn-clear {
+      background: transparent;
+      color: #e05555;
+      border: 1.5px solid #f0c0c0;
+      padding: 11px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    .btn-clear:hover { border-color: #e05555; }
+
+    #summary-output {
+      background: #f5f4f0;
+      border: 1.5px solid #d0cdc5;
+      border-radius: 6px;
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      min-height: 80px;
+      color: #333;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    .copy-confirm {
+      font-size: 13px;
+      color: #22c55e;
+      font-weight: 600;
+      margin-top: 8px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .copy-confirm.show { opacity: 1; }
+
+    .stream-status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .status-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: #e8e6e0;
+      color: #666;
+      font-weight: 500;
+    }
+
+    .status-pill.filled {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    /* Settings panel */
+    .settings-section {
+      background: #fff;
+      border: 1.5px solid #d0cdc5;
+      border-radius: 10px;
+      padding: 32px;
+    }
+
+    .settings-section h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .settings-section p {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 24px;
+    }
+
+    .stream-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stream-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stream-row input {
+      flex: 1;
+    }
+
+    .btn-remove {
+      background: none;
+      border: 1.5px solid #f0c0c0;
+      color: #e05555;
+      border-radius: 6px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-remove:hover { border-color: #e05555; }
+
+    .btn-add {
+      background: none;
+      border: 1.5px solid #d0cdc5;
+      color: #555;
+      border-radius: 6px;
+      padding: 9px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .btn-add:hover { border-color: #999; color: #1a1a1a; }
+
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: #aaa;
+      padding: 24px;
+      border-top: 1px solid #e0ddd7;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 id="header-project-name">My Project</h1>
+  <span>Weekly Update Builder · Fill in your stream, hit Save</span>
+  <div class="week-label">
+    Week commencing <input type="text" id="week-input" placeholder="e.g. 16 Jun" />
+  </div>
+</header>
+
+<nav class="tab-nav" id="tab-nav"></nav>
+
+<main id="main-content"></main>
+
+<footer>Weekly Update Builder · Internal use only</footer>
+
+<script>
+  // ─── Default config ───────────────────────────────────────────────
+  const DEFAULT_PROJECT = 'My Project';
+  const DEFAULT_STREAMS = [
+    { id: 'stream1', label: 'Workstream 1', description: 'Updates for Workstream 1.' },
+    { id: 'stream2', label: 'Workstream 2', description: 'Updates for Workstream 2.' },
+    { id: 'stream3', label: 'Workstream 3', description: 'Updates for Workstream 3.' },
+  ];
+
+  // ─── State ───────────────────────────────────────────────────────
+  let streams = [];
+  let projectName = DEFAULT_PROJECT;
+  let activeTab = null;
+
+  // ─── Init ────────────────────────────────────────────────────────
+  window.addEventListener('DOMContentLoaded', () => {
+    const savedProject = localStorage.getItem('wb-project');
+    const savedStreams = localStorage.getItem('wb-streams');
+    projectName = savedProject || DEFAULT_PROJECT;
+    streams = savedStreams ? JSON.parse(savedStreams) : JSON.parse(JSON.stringify(DEFAULT_STREAMS));
+
+    const week = localStorage.getItem('wb-week');
+    if (week) document.getElementById('week-input').value = week;
+
+    document.getElementById('week-input').addEventListener('input', e => {
+      localStorage.setItem('wb-week', e.target.value);
+    });
+
+    document.getElementById('header-project-name').textContent = projectName;
+    renderAll();
+  });
+
+  // ─── Render everything ────────────────────────────────────────────
+  function renderAll() {
+    renderTabs();
+    renderPanels();
+    if (!activeTab || !streams.find(s => s.id === activeTab)) {
+      activeTab = streams[0]?.id || 'settings';
+    }
+    activateTab(activeTab);
+  }
+
+  function renderTabs() {
+    const nav = document.getElementById('tab-nav');
+    nav.innerHTML = '';
+    streams.forEach(s => {
+      const btn = document.createElement('button');
+      btn.className = 'tab-btn';
+      btn.dataset.tab = s.id;
+      const saved = getSaved(s.id);
+      const hasDat = saved && (saved.name || saved.updates || saved.nextsteps);
+      if (hasDat) btn.classList.add('has-data');
+      btn.innerHTML = `${s.label} <span class="dot"></span>`;
+      btn.addEventListener('click', () => activateTab(s.id));
+      nav.appendChild(btn);
+    });
+
+    // Fixed tabs
+    ['settings', 'summary'].forEach(id => {
+      const btn = document.createElement('button');
+      btn.className = 'tab-btn';
+      btn.dataset.tab = id;
+      btn.textContent = id === 'settings' ? '⚙ Configure' : '↳ Collect & Copy';
+      btn.addEventListener('click', () => activateTab(id));
+      nav.appendChild(btn);
+    });
+  }
+
+  function renderPanels() {
+    const main = document.getElementById('main-content');
+    main.innerHTML = '';
+
+    // Workstream panels
+    streams.forEach(s => {
+      const panel = document.createElement('div');
+      panel.className = 'tab-panel';
+      panel.id = `tab-${s.id}`;
+      panel.innerHTML = `
+        <div class="panel-header">
+          <h2>${s.label}</h2>
+          <p>${s.description || ''}</p>
+        </div>
+        <div class="field-group">
+          <label>Your name</label>
+          <input type="text" id="${s.id}-name" placeholder="e.g. Your name" />
+        </div>
+        <div class="field-group">
+          <label>Updates this week</label>
+          <textarea id="${s.id}-updates" placeholder="One update per line. Be concise and polished."></textarea>
+          <p class="hint">One update per line — no dashes or asterisks needed.</p>
+        </div>
+        <div class="field-group">
+          <label>Next steps</label>
+          <textarea id="${s.id}-nextsteps" placeholder="One item per line."></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveStream('${s.id}')">Save my updates</button>
+          <button class="btn btn-secondary" onclick="resetStream('${s.id}')">Reset</button>
+          <span class="saved-badge" id="${s.id}-badge">Saved ✓</span>
+        </div>`;
+      main.appendChild(panel);
+
+      // Re-populate saved values
+      const saved = getSaved(s.id);
+      if (saved) {
+        if (saved.name) document.getElementById(`${s.id}-name`).value = saved.name;
+        if (saved.updates) document.getElementById(`${s.id}-updates`).value = saved.updates;
+        if (saved.nextsteps) document.getElementById(`${s.id}-nextsteps`).value = saved.nextsteps;
+      }
+    });
+
+    // Settings panel
+    const settingsPanel = document.createElement('div');
+    settingsPanel.className = 'tab-panel';
+    settingsPanel.id = 'tab-settings';
+    settingsPanel.innerHTML = `
+      <div class="settings-section">
+        <h2>Configure your update builder</h2>
+        <p>Set your project name and define your workstreams. Changes take effect immediately.</p>
+        <div class="field-group">
+          <label>Project name</label>
+          <input type="text" id="settings-project" value="${projectName}" placeholder="e.g. My Project" />
+        </div>
+        <label style="margin-bottom:12px; display:block;">Workstreams</label>
+        <div class="stream-list" id="stream-list"></div>
+        <button class="btn-add" onclick="addStream()">+ Add workstream</button>
+        <div class="btn-row" style="margin-top: 24px;">
+          <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
+        </div>
+      </div>`;
+    main.appendChild(settingsPanel);
+    renderStreamList();
+
+    // Summary panel
+    const summaryPanel = document.createElement('div');
+    summaryPanel.className = 'tab-panel';
+    summaryPanel.id = 'tab-summary';
+    summaryPanel.innerHTML = `
+      <div class="summary-section">
+        <h2>Collect all updates</h2>
+        <p>Hit Collect to pull together everything saved across workstreams. Then copy and paste into your Claude chat to build the week note.</p>
+        <div class="stream-status" id="stream-status"></div>
+        <div class="collect-btn-row">
+          <button class="btn-collect" onclick="collectAll()">Collect updates</button>
+          <button class="btn-copy" onclick="copyToClipboard()">Copy to clipboard</button>
+          <button class="btn-clear" onclick="clearAll()">Clear all data</button>
+        </div>
+        <div id="summary-output">Hit "Collect updates" to see your summary here.</div>
+        <p class="copy-confirm" id="copy-confirm">Copied to clipboard ✓</p>
+      </div>`;
+    main.appendChild(summaryPanel);
+  }
+
+  function renderStreamList() {
+    const list = document.getElementById('stream-list');
+    if (!list) return;
+    list.innerHTML = '';
+    streams.forEach((s, i) => {
+      const row = document.createElement('div');
+      row.className = 'stream-row';
+      row.innerHTML = `
+        <input type="text" value="${s.label}" placeholder="Workstream name" onchange="updateStreamLabel(${i}, this.value)" />
+        <button class="btn-remove" onclick="removeStream(${i})">Remove</button>`;
+      list.appendChild(row);
+    });
+  }
+
+  // ─── Settings ────────────────────────────────────────────────────
+  function saveSettings() {
+    projectName = document.getElementById('settings-project').value.trim() || DEFAULT_PROJECT;
+    localStorage.setItem('wb-project', projectName);
+    localStorage.setItem('wb-streams', JSON.stringify(streams));
+    document.getElementById('header-project-name').textContent = projectName;
+    renderAll();
+    activateTab('settings');
+  }
+
+  function addStream() {
+    const id = 'stream_' + Date.now();
+    streams.push({ id, label: 'New Workstream', description: '' });
+    renderStreamList();
+  }
+
+  function removeStream(i) {
+    if (streams.length <= 1) { alert('You need at least one workstream.'); return; }
+    if (!confirm(`Remove "${streams[i].label}"?`)) return;
+    streams.splice(i, 1);
+    renderStreamList();
+  }
+
+  function updateStreamLabel(i, val) {
+    streams[i].label = val.trim() || `Stream ${i + 1}`;
+  }
+
+  // ─── Tab switching ───────────────────────────────────────────────
+  function activateTab(id) {
+    activeTab = id;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${id}`));
+    if (id === 'summary') updateStatusPills();
+  }
+
+  // ─── Stream CRUD ─────────────────────────────────────────────────
+  function getSaved(id) {
+    try { return JSON.parse(localStorage.getItem(`wb-data-${id}`)); } catch { return null; }
+  }
+
+  function saveStream(id) {
+    const data = {
+      name: document.getElementById(`${id}-name`).value.trim(),
+      updates: document.getElementById(`${id}-updates`).value.trim(),
+      nextsteps: document.getElementById(`${id}-nextsteps`).value.trim(),
+    };
+    localStorage.setItem(`wb-data-${id}`, JSON.stringify(data));
+    const hasDat = !!(data.name || data.updates || data.nextsteps);
+    const btn = document.querySelector(`[data-tab="${id}"]`);
+    if (btn) btn.classList.toggle('has-data', hasDat);
+
+    const badge = document.getElementById(`${id}-badge`);
+    if (badge) { badge.classList.add('show'); setTimeout(() => badge.classList.remove('show'), 2000); }
+  }
+
+  function resetStream(id) {
+    if (!confirm('Reset this workstream? This cannot be undone.')) return;
+    localStorage.removeItem(`wb-data-${id}`);
+    ['name', 'updates', 'nextsteps'].forEach(f => {
+      const el = document.getElementById(`${id}-${f}`);
+      if (el) el.value = '';
+    });
+    const btn = document.querySelector(`[data-tab="${id}"]`);
+    if (btn) btn.classList.remove('has-data');
+  }
+
+  // ─── Summary ─────────────────────────────────────────────────────
+  function updateStatusPills() {
+    const container = document.getElementById('stream-status');
+    if (!container) return;
+    container.innerHTML = '';
+    streams.forEach(s => {
+      const saved = getSaved(s.id);
+      const filled = saved && (saved.name || saved.updates || saved.nextsteps);
+      const pill = document.createElement('span');
+      pill.className = `status-pill${filled ? ' filled' : ''}`;
+      pill.textContent = (filled ? '✓ ' : '○ ') + s.label;
+      container.appendChild(pill);
+    });
+  }
+
+  function collectAll() {
+    const week = document.getElementById('week-input').value.trim();
+    const weekStr = week ? `Week commencing ${week}` : 'Weekly Update';
+    let out = `${projectName.toUpperCase()} — ${weekStr.toUpperCase()}\n`;
+    out += `${'─'.repeat(60)}\n\n`;
+
+    let hasAny = false;
+    streams.forEach(s => {
+      const saved = getSaved(s.id);
+      if (!saved || (!saved.updates && !saved.nextsteps)) return;
+      hasAny = true;
+      out += `${s.label.toUpperCase()}\n`;
+      if (saved.name) out += `Contributor: ${saved.name}\n`;
+      out += '\n';
+      if (saved.updates) {
+        out += 'Updates:\n';
+        saved.updates.split('\n').filter(l => l.trim()).forEach(l => { out += `• ${l.trim()}\n`; });
+        out += '\n';
+      }
+      if (saved.nextsteps) {
+        out += 'Next steps:\n';
+        saved.nextsteps.split('\n').filter(l => l.trim()).forEach(l => { out += `• ${l.trim()}\n`; });
+        out += '\n';
+      }
+      out += `${'─'.repeat(60)}\n\n`;
+    });
+
+    if (!hasAny) {
+      out += '(No workstream updates saved yet. Fill in each tab and hit Save.)';
+    } else {
+      out += 'Copy the above and paste it into your Claude chat to build the week note.';
+    }
+
+    document.getElementById('summary-output').textContent = out;
+    updateStatusPills();
+  }
+
+  function copyToClipboard() {
+    const text = document.getElementById('summary-output').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const conf = document.getElementById('copy-confirm');
+      conf.classList.add('show');
+      setTimeout(() => conf.classList.remove('show'), 2500);
+    });
+  }
+
+  function clearAll() {
+    if (!confirm('Clear all saved update data? Settings will be kept. This cannot be undone.')) return;
+    streams.forEach(s => {
+      localStorage.removeItem(`wb-data-${s.id}`);
+      ['name', 'updates', 'nextsteps'].forEach(f => {
+        const el = document.getElementById(`${s.id}-${f}`);
+        if (el) el.value = '';
+      });
+      const btn = document.querySelector(`[data-tab="${s.id}"]`);
+      if (btn) btn.classList.remove('has-data');
+    });
+    localStorage.removeItem('wb-week');
+    document.getElementById('week-input').value = '';
+    const out = document.getElementById('summary-output');
+    if (out) out.textContent = 'Hit "Collect updates" to see your summary here.';
+    updateStatusPills();
+  }
+</script>
+</body>
+</html>
